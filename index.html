@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>농지연금 계산기</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;-webkit-font-smoothing:antialiased;}
+body{
+  font-family:'Noto Sans KR',sans-serif;
+  background:#0b1f10;
+  color:#f0ede8;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ═══ HEADER ═══ */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 36px;
+  height:62px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  flex-shrink:0;
+}
+.h-logo{display:flex;align-items:center;gap:10px;}
+.h-logo .emblem{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,#b8942a,#d4b050);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;
+}
+.h-logo .title{font-size:.95rem;font-weight:800;color:#fff;letter-spacing:-.2px;}
+.h-sub{font-size:.65rem;color:rgba(255,255,255,.35);letter-spacing:.8px;}
+
+/* ═══ BODY 2-COL ═══ */
+.wrap{
+  flex:1;
+  display:grid;
+  grid-template-columns:400px 1fr;
+  overflow:hidden;
+}
+
+/* ── LEFT PANEL ── */
+.left{
+  background:#0f2715;
+  border-right:1px solid rgba(255,255,255,.06);
+  padding:32px 28px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* 입력 그룹 */
+.grp-label{
+  font-size:.6rem;font-weight:700;
+  color:#7aaa7a;letter-spacing:1.4px;text-transform:uppercase;
+  margin-bottom:4px;margin-top:6px;
+}
+.grp-label:first-child{margin-top:0;}
+
+/* 필드 */
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{
+  font-size:.72rem;font-weight:600;color:rgba(255,255,255,.55);
+}
+.field input[type=date],
+.field input[type=text],
+.field select{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;
+  padding:12px 14px;
+  font-size:.9rem;font-family:inherit;
+  color:#f0ede8;outline:none;
+  transition:border-color .18s,background .18s;
+  width:100%;
+  -webkit-appearance:none;
+}
+.field input:focus,
+.field select:focus{
+  border-color:rgba(180,148,50,.6);
+  background:rgba(255,255,255,.08);
+}
+.field input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.6);}
+select option{background:#1a3d20;color:#f0ede8;}
+
+/* 가격 래퍼 */
+.price-row{position:relative;}
+.price-row input{padding-right:24px;}
+.price-row .won{
+  position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  font-size:.72rem;color:rgba(255,255,255,.3);pointer-events:none;
+}
+.price-echo{
+  font-size:.68rem;color:#7aaa7a;min-height:14px;
+  padding-left:2px;
+}
+
+/* 토글 */
+.toggle{display:flex;gap:6px;}
+.toggle label{flex:1;position:relative;}
+.toggle input{position:absolute;opacity:0;width:0;height:0;}
+.toggle span{
+  display:block;text-align:center;
+  padding:10px 6px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;
+  font-size:.78rem;font-weight:600;
+  color:rgba(255,255,255,.4);
+  cursor:pointer;background:rgba(255,255,255,.03);
+  transition:all .18s;
+}
+.toggle input:checked+span{
+  border-color:#5aaa6a;
+  background:rgba(90,170,106,.12);
+  color:#8ddd9d;
+}
+
+/* 나이 태그 */
+.atag{
+  font-size:.65rem;font-weight:700;
+  padding:2px 8px;border-radius:12px;
+  display:inline-block;margin-top:2px;
+}
+.aok{background:rgba(90,170,106,.15);color:#8ddd9d;border:1px solid rgba(90,170,106,.3);}
+.ang{background:rgba(220,60,60,.15);color:#f08080;border:1px solid rgba(220,60,60,.3);}
+
+/* 계산 버튼 */
+.btn{
+  margin-top:8px;
+  padding:15px;
+  background:linear-gradient(135deg,#1e5c30,#2a7a42);
+  border:1px solid rgba(90,170,106,.25);
+  border-radius:12px;
+  color:#fff;font-size:.9rem;font-weight:800;font-family:inherit;
+  cursor:pointer;
+  letter-spacing:.2px;
+  transition:all .18s;
+  width:100%;
+}
+.btn:hover{background:linear-gradient(135deg,#256936,#32916f);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+
+/* ── RIGHT PANEL ── */
+.right{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:40px 48px;
+  position:relative;
+  overflow:hidden;
+}
+
+/* 배경 glow */
+.right::before{
+  content:'';position:absolute;
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(180,148,50,.08) 0%,transparent 65%);
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+
+/* 플레이스홀더 */
+#ph{
+  text-align:center;opacity:.3;
+}
+#ph .ph-ico{font-size:3rem;margin-bottom:12px;}
+#ph p{font-size:.8rem;line-height:1.8;color:rgba(255,255,255,.6);}
+
+/* 결과 */
+#res{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  max-width:520px;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* 방식 뱃지 */
+.res-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(180,148,50,.1);
+  border:1px solid rgba(180,148,50,.25);
+  border-radius:20px;
+  padding:5px 16px;
+  font-size:.68rem;font-weight:600;
+  color:#c9a84c;letter-spacing:.5px;
+  margin-bottom:14px;
+}
+
+/* 큰 숫자 */
+.res-main{text-align:center;margin-bottom:6px;}
+.res-label{
+  font-size:.7rem;font-weight:600;
+  color:rgba(255,255,255,.35);
+  letter-spacing:1.2px;text-transform:uppercase;
+  margin-bottom:8px;
+}
+.res-num{
+  font-size:7rem;font-weight:900;
+  letter-spacing:-5px;line-height:1;
+  color:#fff;
+  text-shadow:0 0 60px rgba(180,148,50,.2);
+}
+.res-unit{
+  font-size:2rem;font-weight:700;
+  color:rgba(255,255,255,.5);
+  letter-spacing:0;
+}
+.res-won{
+  font-size:.8rem;color:rgba(255,255,255,.4);
+  margin-top:6px;letter-spacing:.5px;
+}
+.res-won strong{color:rgba(255,255,255,.65);}
+
+/* 한도 경고 */
+.res-limit{
+  margin-top:8px;
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(255,170,0,.1);
+  border:1px solid rgba(255,170,0,.25);
+  border-radius:8px;padding:5px 14px;
+  font-size:.68rem;color:#f0c060;
+}
+
+/* 구분선 */
+.divider{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);
+  margin:24px 0;
+}
+
+/* 3칸 스탯 */
+.stats{
+  display:flex;gap:0;
+  width:100%;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;
+  overflow:hidden;
+  margin-bottom:24px;
+}
+.st{
+  flex:1;padding:16px 12px;text-align:center;
+  border-right:1px solid rgba(255,255,255,.07);
+}
+.st:last-child{border-right:none;}
+.st .sv{
+  font-size:1.35rem;font-weight:900;
+  color:#fff;line-height:1;
+  transition:all .3s;
+}
+.st .sl{
+  font-size:.6rem;font-weight:600;
+  color:rgba(255,255,255,.35);
+  letter-spacing:.8px;text-transform:uppercase;
+  margin-top:5px;
+}
+
+/* 방식 비교 (심플) */
+.cmp-row{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;
+  padding:9px 16px;
+  border-radius:9px;
+  margin-bottom:5px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  transition:all .18s;
+}
+.cmp-row:last-child{margin-bottom:0;}
+.cmp-row.sel{
+  background:rgba(90,170,106,.08);
+  border-color:rgba(90,170,106,.2);
+}
+.cmp-row .cn{font-size:.75rem;font-weight:600;color:rgba(255,255,255,.6);}
+.cmp-row.sel .cn{color:#8ddd9d;}
+.cmp-row .ca{font-size:.85rem;font-weight:800;color:rgba(255,255,255,.5);}
+.cmp-row.sel .ca{color:#fff;}
+.cmp-dot{width:6px;height:6px;border-radius:50%;background:#5aaa6a;flex-shrink:0;}
+
+/* 공식 링크 */
+.official-link{
+  margin-top:20px;
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.68rem;color:rgba(255,255,255,.28);
+  text-decoration:none;
+  border-bottom:1px solid rgba(255,255,255,.1);
+  padding-bottom:2px;
+  transition:color .18s;
+}
+.official-link:hover{color:rgba(255,255,255,.5);}
+
+/* ── MOBILE ── */
+@media(max-width:820px){
+  body{overflow:auto;}
+  .wrap{
+    grid-template-columns:1fr;
+    grid-template-rows:auto auto;
+    overflow:visible;
+  }
+  .left{overflow:visible;border-right:none;border-bottom:1px solid rgba(255,255,255,.06);}
+  .right{padding:36px 24px;min-height:auto;}
+  .res-num{font-size:5rem;letter-spacing:-3px;}
+  header{padding:0 20px;}
+}
+@media(max-width:480px){
+  .res-num{font-size:4rem;}
+  .stats{flex-wrap:wrap;}
+  .st{min-width:50%;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-logo">
+    <div class="emblem">🌾</div>
+    <div class="title">농지연금 계산기</div>
+  </div>
+  <div class="h-sub">한국농어촌공사 · 2026</div>
+</header>
+
+<div class="wrap">
+
+  <!-- ── 왼쪽: 입력 ── -->
+  <div class="left">
+
+    <div class="grp-label">기본 정보</div>
+
+    <div class="field">
+      <label>소유자 생년월일</label>
+      <input type="date" id="ownerBirth" value="1955-06-15"
+             min="1920-01-01" max="1966-12-31"
+             oninput="onOwner()"/>
+      <div id="ownerTag"></div>
+    </div>
+
+    <div class="field">
+      <label>배우자 승계</label>
+      <div class="toggle">
+        <label>
+          <input type="radio" name="succ" value="Y" checked/>
+          <span>승계</span>
+        </label>
+        <label>
+          <input type="radio" name="succ" value="N"/>
+          <span>비승계</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="field" id="spouseField">
+      <label>배우자 생년월일 <span style="font-size:.6rem;color:rgba(255,255,255,.3)">(만 55세 이상)</span></label>
+      <input type="date" id="spouseBirth" min="1920-01-01" oninput="onSpouse()"/>
+      <div id="spouseTag"></div>
+    </div>
+
+    <div class="grp-label" style="margin-top:8px;">농지 정보</div>
+
+    <div class="field">
+      <label>농지 가격</label>
+      <div class="price-row">
+        <input type="text" id="landPrice"
+               placeholder="1,040,000,000"
+               oninput="onPrice(this)"
+               onkeydown="blockNonNum(event)"/>
+        <span class="won">원</span>
+      </div>
+      <div class="price-echo" id="priceEcho"></div>
+    </div>
+
+    <div class="field">
+      <label>평가 방식</label>
+      <div class="toggle">
+        <label>
+          <input type="radio" name="eval" value="public" checked/>
+          <span>공시가 100%</span>
+        </label>
+        <label>
+          <input type="radio" name="eval" value="appraisal"/>
+          <span>감정가 90%</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grp-label" style="margin-top:8px;">지급 방식</div>
+
+    <div class="field">
+      <select id="payType">
+        <option value="lifetime">종신정액형</option>
+        <option value="frontload">전후후박형</option>
+        <option value="period20">기간형 20년 (63세↑)</option>
+        <option value="period15">기간형 15년 (68세↑)</option>
+        <option value="period10">기간형 10년 (73세↑)</option>
+        <option value="period5">기간형 5년 (78세↑)</option>
+        <option value="transfer">경영이양형</option>
+      </select>
+    </div>
+
+    <button class="btn" onclick="calc()">예상 월지급금 계산 →</button>
+
+  </div>
+
+  <!-- ── 오른쪽: 결과 ── -->
+  <div class="right">
+
+    <!-- 플레이스홀더 -->
+    <div id="ph">
+      <div class="ph-ico">📊</div>
+      <p>정보를 입력하고<br>계산 버튼을 눌러주세요</p>
+    </div>
+
+    <!-- 결과 -->
+    <div id="res">
+
+      <div class="res-badge" id="resBadge">종신정액형 · 비승계</div>
+
+      <div class="res-main">
+        <div class="res-label">예상 월지급금</div>
+        <div>
+          <span class="res-num" id="resNum">0</span>
+          <span class="res-unit">만원</span>
+        </div>
+        <div class="res-won" id="resWon"></div>
+        <div class="res-limit" id="resLimit" style="display:none">⚠ 월 최대 300만원 한도 적용</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 3칸 스탯 -->
+      <div class="stats">
+        <div class="st">
+          <div class="sv" id="s1">—</div>
+          <div class="sl">연간 수령</div>
+        </div>
+        <div class="st">
+          <div class="sv" id="s2">—</div>
+          <div class="sl">10년 누적</div>
+        </div>
+        <div class="st">
+          <div class="sv" id="s3">—</div>
+          <div class="sl">20년 누적</div>
+        </div>
+      </div>
+
+      <!-- 방식별 비교 -->
+      <div style="width:100%;" id="cmpWrap"></div>
+
+      <a class="official-link"
+         href="https://www.fbo.or.kr/pesn/my/IqireForm.do?menuId=040020"
+         target="_blank" rel="noopener">
+        🏛 농지은행 공식 계산기에서 정확한 금액 확인 →
+      </a>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RATE={
+  60:41,61:42,62:43,63:44,64:45,65:46,66:46.8,67:47.5,68:48.2,69:49,
+  70:50,71:51,72:52,73:53,74:54,75:55,76:56.2,77:57.3,78:58.5,79:59.5,
+  80:61,81:62.5,82:64,83:65.5,84:67,85:69,86:71,87:73,88:75.5,89:78,90:81
+};
+const PM={period5:3.5,period10:2.2,period15:1.6,period20:1.28};
+const PMIN={period5:78,period10:73,period15:68,period20:63};
+const MAX=300;
+
+function age(d){
+  if(!d)return null;
+  const b=new Date(d),n=new Date();
+  let a=n.getFullYear()-b.getFullYear();
+  if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;
+  return a;
+}
+
+function tagHtml(a,isOwner){
+  if(a===null)return'';
+  const min=isOwner?60:55,ok=a>=min;
+  return`<span class="atag ${ok?'aok':'ang'}">만 ${a}세${!ok?` — 만 ${min}세 이상 필요`:''}</span>`;
+}
+
+function onOwner(){
+  document.getElementById('ownerTag').innerHTML=tagHtml(age(document.getElementById('ownerBirth').value),true);
+}
+function onSpouse(){
+  document.getElementById('spouseTag').innerHTML=tagHtml(age(document.getElementById('spouseBirth').value),false);
+}
+
+/* 승계 여부에 따라 배우자 필드 표시/숨김 */
+document.querySelectorAll('input[name="succ"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    document.getElementById('spouseField').style.display=
+      r.value==='Y'&&r.checked?'flex':'none';
+    // 비승계면 필드 숨기기
+    const showing=document.querySelector('input[name="succ"]:checked').value==='Y';
+    document.getElementById('spouseField').style.display=showing?'flex':'none';
+  });
+});
+
+function blockNonNum(e){
+  if(!['0','1','2','3','4','5','6','7','8','9','Backspace','Delete',
+       'ArrowLeft','ArrowRight','Tab','Home','End'].includes(e.key))
+    e.preventDefault();
+}
+function onPrice(el){
+  const raw=el.value.replace(/[^0-9]/g,'');
+  if(!raw){el.value='';document.getElementById('priceEcho').textContent='';return;}
+  const n=parseInt(raw,10);
+  el.value=n.toLocaleString('ko-KR');
+  const e=Math.floor(n/1e8),m=Math.floor((n%1e8)/1e4),r=n%1e4;
+  let s='';
+  if(e)s+=e+'억 ';if(m)s+=m.toLocaleString()+'만 ';if(r)s+=r.toLocaleString();
+  document.getElementById('priceEcho').textContent=s?'= '+s.trim()+' 원':'';
+}
+function rawP(){return parseInt(document.getElementById('landPrice').value.replace(/[^0-9]/g,'')||'0',10);}
+
+/* 카운터 */
+function countUp(el,to,dec=1,ms=550){
+  const from=parseFloat(el.textContent)||0,diff=to-from,t0=performance.now();
+  (function tick(now){
+    const p=Math.min((now-t0)/ms,1),e=1-Math.pow(1-p,3);
+    el.textContent=(from+diff*e).toFixed(dec);
+    if(p<1)requestAnimationFrame(tick);
+  })(t0);
+}
+
+function baseAmt(a,w){
+  const ca=Math.min(Math.max(a,60),90);
+  return(w/1e8)*(RATE[ca]||RATE[90]);
+}
+
+function calc(){
+  const oa=age(document.getElementById('ownerBirth').value);
+  const sa=age(document.getElementById('spouseBirth').value);
+  const succ=document.querySelector('input[name="succ"]:checked').value;
+  const ev=document.querySelector('input[name="eval"]:checked').value;
+  const lp=rawP();
+  const pt=document.getElementById('payType').value;
+
+  if(!oa||oa<60){alert('소유자 생년월일 확인\n만 60세 이상 가입 가능합니다.');return;}
+  if(lp<=0){alert('농지 가격을 입력해 주세요.\n예) 1,040,000,000');return;}
+  if(PMIN[pt]&&oa<PMIN[pt]){alert(`해당 방식은 만 ${PMIN[pt]}세 이상 가입 가능합니다.`);return;}
+
+  const evalW=lp*(ev==='public'?1:0.9);
+  const isSucc=succ==='Y'&&sa!==null&&sa>=55;
+  const base=isSucc?baseAmt(Math.min(oa,sa),evalW)*0.87:baseAmt(oa,evalW);
+
+  let mon,lbl;
+  if(pt==='lifetime'){mon=base;lbl='종신정액형';}
+  else if(pt==='frontload'){mon=base*1.22;lbl='전후후박형';}
+  else if(PM[pt]){mon=base*PM[pt];lbl=`기간형 ${pt.replace('period','')}년`;}
+  else{mon=base*1.20;lbl='경영이양형';}
+
+  const limited=mon>MAX;
+  mon=Math.min(mon,MAX);
+
+  /* 결과 표시 */
+  document.getElementById('ph').style.display='none';
+  const res=document.getElementById('res');
+  res.style.display='flex';
+  res.style.animation='none';
+  void res.offsetWidth;
+  res.style.animation='fadeUp .4s ease both';
+
+  document.getElementById('resBadge').textContent=`${lbl} · ${isSucc?'배우자 승계':'비승계'}`;
+  document.getElementById('resLimit').style.display=limited?'inline-flex':'none';
+  document.getElementById('resWon').innerHTML=`<strong>${Math.round(mon*10000).toLocaleString('ko-KR')}</strong> 원 / 월`;
+
+  const numEl=document.getElementById('resNum');
+  numEl.textContent='0';
+  setTimeout(()=>countUp(numEl,mon,1,650),60);
+
+  const y=mon*12,y10=mon*120,y20=mon*240;
+  [['s1',y,0],['s2',y10,0],['s3',y20,0]].forEach(([id,v,d],i)=>{
+    const el=document.getElementById(id);el.textContent='0';
+    setTimeout(()=>countUp(el,v,d,500),80+i*40);
+  });
+
+  /* 비교 */
+  const defs=[
+    {k:'lifetime',n:'종신정액형',m:1},
+    {k:'frontload',n:'전후후박형',m:1.22},
+    oa>=63?{k:'period20',n:'기간형 20년',m:PM.period20}:null,
+    oa>=68?{k:'period15',n:'기간형 15년',m:PM.period15}:null,
+    oa>=73?{k:'period10',n:'기간형 10년',m:PM.period10}:null,
+    oa>=78?{k:'period5',n:'기간형 5년',m:PM.period5}:null,
+    {k:'transfer',n:'경영이양형',m:1.20},
+  ].filter(Boolean);
+
+  document.getElementById('cmpWrap').innerHTML=defs.map(d=>{
+    const a=Math.min(base*d.m,MAX),sel=d.k===pt;
+    return`<div class="cmp-row${sel?' sel':''}">
+      ${sel?'<div class="cmp-dot"></div>':'<div style="width:6px"></div>'}
+      <span class="cn">${d.n}</span>
+      <span class="ca">${a.toFixed(1)} 만원</span>
+    </div>`;
+  }).join('');
+
+  if(window.innerWidth<=820){
+    setTimeout(()=>res.scrollIntoView({behavior:'smooth',block:'start'}),100);
+  }
+}
+
+/* 초기화 */
+document.addEventListener('DOMContentLoaded',()=>{
+  onOwner();
+  // 비승계 초기 상태: 배우자 필드 표시 (승계가 기본값)
+  document.getElementById('spouseField').style.display='flex';
+});
+</script>
+</body>
+</html>
